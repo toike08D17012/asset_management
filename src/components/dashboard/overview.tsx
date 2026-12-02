@@ -121,11 +121,11 @@ export function Overview({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       {portfolio && <PortfolioSummary portfolio={portfolio} holdings={holdings} />}
       
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold tracking-tight">保有資産</h2>
           <div className="flex items-center space-x-2 bg-muted p-1 rounded-lg">
             <button

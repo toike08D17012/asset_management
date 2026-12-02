@@ -230,7 +230,7 @@ export function AccountsPanel({
 
       {/* Add Account Form */}
       {showForm && (
-        <div className="bg-card rounded-xl border border-border shadow-sm p-6">
+        <div className="bg-card rounded-xl border border-border shadow-sm p-4 md:p-6">
           <h3 className="text-md font-semibold text-foreground mb-4">
             新しい証券口座を追加
           </h3>
@@ -349,7 +349,7 @@ export function AccountsPanel({
           {accounts.map((account) => {
             const badge = brokerageBadge(account.brokerage);
             return (
-              <div key={account.id} className="bg-card rounded-xl border border-border shadow-sm p-6">
+              <div key={account.id} className="bg-card rounded-xl border border-border shadow-sm p-4 md:p-6">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div
@@ -404,7 +404,7 @@ export function AccountsPanel({
         </div>
       )}
 
-      <div className="bg-card rounded-xl border border-border shadow-sm p-6">
+      <div className="bg-card rounded-xl border border-border shadow-sm p-4 md:p-6">
         <h3 className="text-md font-semibold text-foreground mb-4">保有銘柄を手動入力</h3>
         {accounts.length === 0 ? (
           <p className="text-sm text-muted-foreground">

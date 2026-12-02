@@ -141,7 +141,7 @@ export function CSVImportModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 md:p-4">
       <div className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="text-lg font-semibold text-foreground">
@@ -167,7 +167,7 @@ export function CSVImportModal({
           </button>
         </div>
 
-        <form onSubmit={handleImport} className="p-6 space-y-4">
+        <form onSubmit={handleImport} className="p-4 md:p-6 space-y-4">
           {accounts.length === 0 ? (
             <div className="bg-amber-50 text-amber-700 px-4 py-3 rounded-lg text-sm">
               先に証券口座を登録してください。「証券口座」タブから口座を追加できます。

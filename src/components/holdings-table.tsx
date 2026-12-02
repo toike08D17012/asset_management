@@ -256,15 +256,15 @@ export function HoldingsTable({
 
   return (
     <div className="bg-card rounded-xl shadow-sm overflow-hidden border border-border" aria-busy={isAnyRefreshInProgress}>
-      <div className="px-6 py-4 border-b border-border flex justify-between items-start bg-muted/30">
+      <div className="px-4 md:px-6 py-4 border-b border-border flex flex-col gap-3 md:flex-row md:justify-between md:items-start bg-muted/30">
         <div>
           <h2 className="text-lg font-semibold text-foreground">{title ?? "保有証券一覧"}</h2>
           <p className="text-sm text-muted-foreground mt-1">
             {description ?? "保有しているすべての銘柄を表示します"}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <div className="flex items-center gap-2 flex-wrap justify-end">
+        <div className="flex flex-col items-start md:items-end gap-1">
+          <div className="flex items-center gap-2 flex-wrap md:justify-end">
             <div className="flex items-center bg-muted p-0.5 rounded-lg text-xs" title="表示モード切替">
               {(["none", "prevDay", "prevMonth"] as const).map((mode) => {
                 const label = mode === "none" ? "通常" : mode === "prevDay" ? "前日比" : "前月比";
@@ -332,7 +332,7 @@ export function HoldingsTable({
               {isColumnSelectorOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setIsColumnSelectorOpen(false)} />
-                  <div className="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-popover ring-1 ring-black ring-opacity-5 z-20 max-h-96 overflow-y-auto">
+                  <div className="origin-top-left md:origin-top-right absolute left-0 md:left-auto md:right-0 mt-2 w-56 rounded-md shadow-lg bg-popover ring-1 ring-black ring-opacity-5 z-20 max-h-96 overflow-y-auto">
                     <div className="py-1" role="menu" aria-orientation="vertical">
                       {columns.map((col) => (
                         <div key={col.id} className="flex items-center px-4 py-2 hover:bg-muted/50 cursor-pointer" onClick={() => toggleColumn(col.id)}>
@@ -377,7 +377,7 @@ export function HoldingsTable({
               {columns.filter((c) => visibleColumns.has(c.id)).map((column) => (
                 <th
                   key={column.id}
-                  className={`px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap ${
+                  className={`px-3 md:px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap ${
                     column.align === "right" ? "text-right" : column.align === "center" ? "text-center" : "text-left"
                   } ${
                     column.id === "security"
@@ -514,8 +514,8 @@ export function HoldingsTable({
                 switch (colId) {
                   case "security":
                     return (
-                      <div className="flex items-center gap-3 min-w-[180px]">
-                        <span className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-xs font-bold shrink-0 ${
+                      <div className="flex items-center gap-2 md:gap-3 min-w-[120px] md:min-w-[180px]">
+                        <span className={`inline-flex items-center justify-center w-6 h-6 md:w-8 md:h-8 rounded-lg text-xs font-bold shrink-0 ${
                             isStock
                               ? "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"
                               : "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300"
@@ -525,13 +525,13 @@ export function HoldingsTable({
                         </span>
                         <div>
                           {isMutualFund ? (
-                            <p className="font-medium text-foreground truncate max-w-[260px]">
+                            <p className="font-medium text-foreground truncate max-w-[110px] md:max-w-[260px]">
                               {displayName}
                             </p>
                           ) : (
                             <>
                               <p className="font-medium text-foreground">{h.security.ticker}</p>
-                              <p className="text-xs text-muted-foreground truncate max-w-[150px]">
+                              <p className="text-xs text-muted-foreground truncate max-w-[90px] md:max-w-[150px]">
                                 {displayName}
                               </p>
                             </>
@@ -619,7 +619,7 @@ export function HoldingsTable({
                   className="group hover:bg-muted/50 transition-colors"
                 >
                   {columns.filter(c => visibleColumns.has(c.id)).map((column) => (
-                     <td key={column.id} className={`px-6 py-4 whitespace-nowrap ${
+                     <td key={column.id} className={`px-3 md:px-6 py-3 md:py-4 whitespace-nowrap ${
                         column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'
                       } ${
                         column.id === "security"

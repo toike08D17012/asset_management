@@ -143,7 +143,7 @@ export function AssetAllocationCharts({ holdings, title }: AssetAllocationCharts
       {title && <h3 className="text-lg font-medium">{title}</h3>}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* By Ticker */}
-        <div className="bg-card p-4 rounded-xl shadow-sm border flex flex-col min-h-[400px]">
+        <div className="bg-card p-4 rounded-xl shadow-sm border flex flex-col min-h-[360px] md:min-h-[400px] min-w-0">
           <h4 className="text-sm font-medium text-muted-foreground mb-4">銘柄別構成比</h4>
           <div className="w-full flex-1 min-h-0 relative">
              {/* 
@@ -152,7 +152,7 @@ export function AssetAllocationCharts({ holdings, title }: AssetAllocationCharts
              */}
             <div className="absolute inset-0">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart margin={{ top: 20, right: 20, left: 20, bottom: 28 }}>
+                <PieChart margin={{ top: 20, right: 8, left: 8, bottom: 28 }}>
                   <Pie
                     data={dataByTicker}
                     {...pieProps}
@@ -183,12 +183,12 @@ export function AssetAllocationCharts({ holdings, title }: AssetAllocationCharts
         </div>
 
         {/* By Sector */}
-        <div className="bg-card p-4 rounded-xl shadow-sm border flex flex-col min-h-[400px]">
+        <div className="bg-card p-4 rounded-xl shadow-sm border flex flex-col min-h-[360px] md:min-h-[400px] min-w-0">
           <h4 className="text-sm font-medium text-muted-foreground mb-4">セクター別構成比</h4>
           <div className="w-full flex-1 min-h-0 relative">
             <div className="absolute inset-0">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart margin={{ top: 20, right: 20, left: 20, bottom: 28 }}>
+                <PieChart margin={{ top: 20, right: 8, left: 8, bottom: 28 }}>
                   <Pie
                     data={dataBySector}
                     {...pieProps}

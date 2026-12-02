@@ -114,25 +114,25 @@ export function PortfolioSummary({
       title: "年間配当総額（予想）",
       value: annualDividendDisplay,
       subtext: `現在値ベース利回り: ${annualDividendYieldDisplay}`,
-      subtextClassName: "whitespace-nowrap text-[clamp(0.55rem,0.85vw,0.75rem)] tracking-tight",
+      subtextClassName: "lg:whitespace-nowrap lg:text-[clamp(0.55rem,0.85vw,0.75rem)] tracking-tight",
       simple: false,
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+    <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 md:gap-6">
       {cards.map((card, i) => (
-        <div key={i} className="bg-card text-card-foreground rounded-xl border border-border p-6 shadow-sm transition-all hover:shadow-md">
+        <div key={i} className={`bg-card text-card-foreground rounded-xl border border-border p-4 md:p-6 shadow-sm transition-all hover:shadow-md min-w-0 ${card.simple ? "" : "col-span-2 md:col-span-1"}`}>
           <p className="text-sm font-medium text-muted-foreground">{card.title}</p>
           <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-2xl font-bold tracking-tight">{card.value}</span>
+            <span className="text-xl md:text-2xl font-bold tracking-tight break-all">{card.value}</span>
             {card.simple && <span className="text-sm text-muted-foreground ml-1">{card.subtext}</span>}
           </div>
           
           {!card.simple && (
             <div className="mt-1">
               {card.trend !== undefined && (
-                <div className={`flex items-center text-sm font-medium ${card.trend >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
+                <div className={`flex flex-wrap items-center text-sm font-medium ${card.trend >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
                   {card.trend >= 0 ? "+" : ""}{formatCurrency(card.trend, card.currency)}
                   <span className="ml-1">
                     ({card.trend >= 0 ? "+" : ""}{card.trendPercent?.toFixed(2)}%)

@@ -106,8 +106,8 @@ export function Dashboard() {
       sidebar={<DashboardNav activeTab={activeTab} onTabChange={handleTabChange} />}
     >
       <div className="space-y-6">
-        <header className="flex justify-between items-center pb-6 border-b border-border">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+        <header className="flex flex-wrap justify-between items-end gap-2 pb-4 md:pb-6 border-b border-border">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
             {activeTab === "overview" && "ダッシュボード"}
             {activeTab === "accounts" && "口座管理"}
           </h1>
