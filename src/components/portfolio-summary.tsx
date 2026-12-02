@@ -4,6 +4,7 @@ import type { PortfolioData } from "@/types/api";
 import type { HoldingData } from "@/types/api";
 import { formatJPY, formatUSD } from "@/lib/format";
 import { getMutualFundDivisor } from "@/lib/format";
+import { computePortfolioTotals } from "@/lib/portfolio-totals";
 
 export function PortfolioSummary({
   portfolio,
@@ -15,6 +16,19 @@ export function PortfolioSummary({
   if (!portfolio) {
     return null;
   }
+
+  // REQ-003: 保有一覧と同じ市場価格反映済みデータで集計する（DB保存価格は古い/0の場合がある）
+  const totals = holdings.length > 0 ? computePortfolioTotals(holdings) : null;
+  const totalValueJPY = totals?.totalValueJPY ?? portfolio.totalValueJPY;
+  const totalValueUSD = totals?.totalValueUSD ?? portfolio.totalValueUSD;
+  const totalCostJPY = totals?.totalCostJPY ?? portfolio.totalCostJPY;
+  const totalCostUSD = totals?.totalCostUSD ?? portfolio.totalCostUSD;
+  const gainLossJPY = totals?.gainLossJPY ?? portfolio.gainLossJPY;
+  const gainLossUSD = totals?.gainLossUSD ?? portfolio.gainLossUSD;
+  const unavailableNote =
+    totals && totals.priceUnavailableCount > 0
+      ? `（価格未取得${totals.priceUnavailableCount}銘柄を除く）`
+      : "";
 
   let annualDividendJPY = 0;
   let annualDividendUSD = 0;
@@ -47,15 +61,15 @@ export function PortfolioSummary({
   const annualDividendDisplay = annualDividendDisplayParts.join(" / ") || "-";
   const annualDividendYieldDisplayParts: string[] = [];
 
-  if (portfolio.totalValueJPY > 0) {
+  if (totalValueJPY > 0) {
     annualDividendYieldDisplayParts.push(
-      `${((annualDividendJPY / portfolio.totalValueJPY) * 100).toFixed(2)}% (JPY)`
+      `${((annualDividendJPY / totalValueJPY) * 100).toFixed(2)}% (JPY)`
     );
   }
 
-  if (portfolio.totalValueUSD > 0) {
+  if (totalValueUSD > 0) {
     annualDividendYieldDisplayParts.push(
-      `${((annualDividendUSD / portfolio.totalValueUSD) * 100).toFixed(2)}% (USD)`
+      `${((annualDividendUSD / totalValueUSD) * 100).toFixed(2)}% (USD)`
     );
   }
 
@@ -64,21 +78,21 @@ export function PortfolioSummary({
   const cards = [
     {
       title: "総資産評価額 (JPY)",
-      value: formatJPY(portfolio.totalValueJPY),
-      subtext: portfolio.totalCostJPY > 0 ? `取得額: ${formatJPY(portfolio.totalCostJPY)}` : undefined,
+      value: formatJPY(totalValueJPY),
+      subtext: totalCostJPY > 0 ? `取得額: ${formatJPY(totalCostJPY)}${unavailableNote}` : undefined,
       subtextClassName: undefined,
-      trend: portfolio.gainLossJPY,
-      trendPercent: portfolio.totalCostJPY ? (portfolio.gainLossJPY / portfolio.totalCostJPY) * 100 : 0,
+      trend: gainLossJPY,
+      trendPercent: totalCostJPY ? (gainLossJPY / totalCostJPY) * 100 : 0,
       currency: "¥",
       simple: false,
     },
     {
       title: "総資産評価額 (USD)",
-      value: formatUSD(portfolio.totalValueUSD),
-      subtext: portfolio.totalCostUSD > 0 ? `取得額: ${formatUSD(portfolio.totalCostUSD)}` : undefined,
+      value: formatUSD(totalValueUSD),
+      subtext: totalCostUSD > 0 ? `取得額: ${formatUSD(totalCostUSD)}${unavailableNote}` : undefined,
       subtextClassName: undefined,
-      trend: portfolio.gainLossUSD,
-      trendPercent: portfolio.totalCostUSD ? (portfolio.gainLossUSD / portfolio.totalCostUSD) * 100 : 0,
+      trend: gainLossUSD,
+      trendPercent: totalCostUSD ? (gainLossUSD / totalCostUSD) * 100 : 0,
       currency: "$",
       simple: false,
     },
