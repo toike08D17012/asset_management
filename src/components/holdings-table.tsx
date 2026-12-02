@@ -469,6 +469,12 @@ export function HoldingsTable({
               const gainLoss = currentValue - totalCost;
               const gainLossPercent = totalCost > 0 ? (gainLoss / totalCost) * 100 : 0;
               const isPositive = gainLoss >= 0;
+              // REQ-002: 市場価格が取得できていない(0以下)場合は誤った評価額・損益を表示しない
+              const isPriceUnavailable = !(curPrice > 0);
+              const priceUnavailableCell = (
+                <span className="text-sm text-amber-600 dark:text-amber-400" title="市場価格を取得できませんでした。全更新で再取得してください">取得失敗</span>
+              );
+              const unavailableDash = <span className="text-sm text-muted-foreground">-</span>;
               const fmt = currency === "JPY" ? formatJPY : formatUSD;
               const isStock = h.security.type === "stock"; // Approximate check for badge color
 
@@ -548,6 +554,7 @@ export function HoldingsTable({
                     if (diffMode !== "none" && !prevHolding) {
                       return <span className="text-sm text-muted-foreground">-</span>;
                     }
+                    if (isPriceUnavailable) return priceUnavailableCell;
                     return <span className="text-sm text-foreground">{fmt(curPrice)}</span>;
                   }
                   case "averagePrice": return <span className="text-sm text-foreground">{fmt(avgPrice)}</span>;
@@ -560,6 +567,7 @@ export function HoldingsTable({
                     if (diffMode !== "none" && !prevHolding) {
                       return <span className="text-sm text-muted-foreground">-</span>;
                     }
+                    if (isPriceUnavailable) return unavailableDash;
                     return <span className="text-sm font-medium text-foreground">{fmt(currentValue)}</span>;
                   }
                   case "gainLoss": {
@@ -572,6 +580,7 @@ export function HoldingsTable({
                     if (diffMode !== "none" && !prevHolding) {
                       return <span className="text-sm text-muted-foreground">-</span>;
                     }
+                    if (isPriceUnavailable) return unavailableDash;
                     return (
                       <div className="flex flex-col items-end">
                         <span className={`text-sm font-medium ${isPositive ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
@@ -583,7 +592,7 @@ export function HoldingsTable({
                       </div>
                     );
                   }
-                  case "dividends": return <span className="text-sm text-foreground">{dividendAmountDisplay}</span>;
+                  case "dividends": if (isPriceUnavailable) return unavailableDash; return <span className="text-sm text-foreground">{dividendAmountDisplay}</span>;
                   case "yahooLink": {
                     const symbol = encodeURIComponent(h.yahooSymbol ?? h.security.ticker);
                     return <a href={`https://finance.yahoo.co.jp/quote/${symbol}`} target="_blank" rel="noreferrer" className="text-primary hover:text-primary/80 text-sm hover:underline">Yahoo</a>;

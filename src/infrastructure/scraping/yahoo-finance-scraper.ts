@@ -1,5 +1,5 @@
 import type { Currency, SecurityType } from "@/domain/types";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 export interface YahooMarketData {
   readonly sector: string | null;
@@ -42,6 +42,7 @@ type CacheEntry = {
 const CACHE_TTL_MS = 1000 * 60 * 60 * 12; // 12h
 const memoryMarketDataCache = new Map<string, CacheEntry>();
 const DEFAULT_BATCH_INTERVAL_MS = 250;
+const FETCH_TIMEOUT_MS = 10_000;
 
 const YAHOO_JP_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -229,11 +230,15 @@ export async function fetchYahooMarketData(
   );
   const resolvedSymbol = dataWithDividendFallback?.yahooSymbol ?? preferredSymbol;
 
-  const now = Date.now();
-  memoryMarketDataCache.set(memoryCacheKey, {
-    expiresAt: now + CACHE_TTL_MS,
-    value: dataWithDividendFallback,
-  });
+  // REQ-002: 取得失敗(価格なし)はキャッシュせず、次回アクセスで再試行する
+  if (shouldCacheMarketData(dataWithDividendFallback)) {
+    memoryMarketDataCache.set(memoryCacheKey, {
+      expiresAt: Date.now() + CACHE_TTL_MS,
+      value: dataWithDividendFallback,
+    });
+  } else {
+    memoryMarketDataCache.delete(memoryCacheKey);
+  }
 
   if (resolvedSymbol) {
     await savePersistedYahooSymbol(input, resolvedSymbol);
@@ -337,11 +342,41 @@ async function fetchMarketDataByMode(
     if (!symbol) {
       return null;
     }
-    return fetchFromYahooQuoteApi(symbol, googleSymbol);
+    const fromQuoteApi = await fetchFromYahooQuoteApi(symbol, googleSymbol);
+    if (fromQuoteApi?.currentPrice != null) {
+      return fromQuoteApi;
+    }
+    const chartPrice = await fetchYahooChartPrice(symbol);
+    if (chartPrice === null) {
+      return fromQuoteApi;
+    }
+    return {
+      sector: fromQuoteApi?.sector ?? null,
+      dividendYield: fromQuoteApi?.dividendYield ?? null,
+      currentPrice: chartPrice,
+      yahooSymbol: symbol,
+      googleSymbol,
+    };
   }
 
   if (mode === "scraping") {
     return fetchFromYahooJapanPage(input, symbol, googleSymbol, forceResolveSymbol);
+  }
+
+  // auto(個別株): 価格は v8 chart API（認証不要）を優先し、業種・配当は日本版ページで補完する
+  // REQ-002: 日本版ページが無い銘柄（新規上場など）でも価格を反映できるようにする
+  if (symbol && input.securityType === "stock") {
+    const chartPrice = await fetchYahooChartPrice(symbol);
+    if (chartPrice !== null) {
+      const fromJapanPage = await fetchFromYahooJapanPage(input, symbol, googleSymbol, false);
+      return {
+        sector: fromJapanPage?.sector ?? null,
+        dividendYield: fromJapanPage?.dividendYield ?? null,
+        currentPrice: chartPrice,
+        yahooSymbol: symbol,
+        googleSymbol,
+      };
+    }
   }
 
   // auto: まず .com API を優先し、取得できなかった場合のみ Yahoo!ファイナンス日本版へフォールバック
@@ -353,6 +388,53 @@ async function fetchMarketDataByMode(
   }
 
   return fetchFromYahooJapanPage(input, symbol, googleSymbol, forceResolveSymbol);
+}
+
+/**
+ * 取得結果をメモリキャッシュしてよいか（価格が取れた結果のみ）
+ * REQ-002: 失敗結果の長時間キャッシュで価格が更新されなくなるのを防ぐ
+ */
+export function shouldCacheMarketData(data: YahooMarketData | null): boolean {
+  return typeof data?.currentPrice === "number" && Number.isFinite(data.currentPrice);
+}
+
+/**
+ * Yahoo v8 chart API のレスポンスから現在値を抽出する
+ */
+export function parseYahooChartPrice(payload: unknown): number | null {
+  const meta = (payload as { chart?: { result?: Array<{ meta?: Record<string, unknown> }> | null } } | null)
+    ?.chart?.result?.[0]?.meta;
+  const price = toFiniteNumber(meta?.regularMarketPrice ?? null);
+  return price !== null && price > 0 ? price : null;
+}
+
+/**
+ * Yahoo v8 chart API（crumb 不要）から現在値を取得する
+ */
+export async function fetchYahooChartPrice(symbol: string): Promise<number | null> {
+  try {
+    const url = new URL(
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`,
+    );
+    url.searchParams.set("interval", "1d");
+    url.searchParams.set("range", "1d");
+
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": YAHOO_JP_USER_AGENT,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    return parseYahooChartPrice(await response.json());
+  } catch (error) {
+    logMarketDataDebug("fetchYahooChartPrice", error);
+    return null;
+  }
 }
 
 async function fetchFromYahooQuoteApi(
@@ -369,6 +451,7 @@ async function fetchFromYahooQuoteApi(
         Accept: "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
     if (!response.ok) {
@@ -420,6 +503,7 @@ async function fetchGoogleFinanceDividendYield(googleSymbol: string): Promise<nu
         "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
     if (!response.ok) {
@@ -702,6 +786,7 @@ async function searchYahooSymbolsWithHtml(query: string): Promise<string[]> {
           Referer: "https://finance.yahoo.co.jp/",
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
 
       if (!response.ok) {
@@ -879,6 +964,7 @@ async function fetchYahooJapanQuotePage(symbol: string): Promise<{
         Referer: "https://finance.yahoo.co.jp/",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
     if (!response.ok) {
@@ -939,6 +1025,7 @@ async function fetchYahooJapanFundReferenceDividendYield(
         Referer: quoteUrl,
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
     if (!response.ok) {
@@ -1546,14 +1633,16 @@ async function savePersistedMarketData(
       })
       .onConflictDoUpdate({
         target: marketDataCacheTable.id,
+        // REQ-002: 取得できなかった項目は既存値を保持する。
+        // 価格が取れなかった場合は取得日も据え置き、同日中の再試行対象に残す。
         set: {
-          yahooSymbol: data?.yahooSymbol ?? resolvedSymbol ?? null,
+          yahooSymbol: sql`coalesce(excluded.yahoo_symbol, ${marketDataCacheTable.yahooSymbol})`,
           googleSymbol,
-          sector: data?.sector ?? null,
-          dividendYield: data?.dividendYield ?? null,
-          currentPrice: data?.currentPrice ?? null,
-          fetchedDate: todayJst,
-          fetchedAt: new Date().toISOString(),
+          sector: sql`coalesce(excluded.sector, ${marketDataCacheTable.sector})`,
+          dividendYield: sql`coalesce(excluded.dividend_yield, ${marketDataCacheTable.dividendYield})`,
+          currentPrice: sql`coalesce(excluded.current_price, ${marketDataCacheTable.currentPrice})`,
+          fetchedDate: sql`case when excluded.current_price is null and ${marketDataCacheTable.currentPrice} is not null then ${marketDataCacheTable.fetchedDate} else excluded.fetched_date end`,
+          fetchedAt: sql`case when excluded.current_price is null and ${marketDataCacheTable.currentPrice} is not null then ${marketDataCacheTable.fetchedAt} else excluded.fetched_at end`,
         },
       });
   } catch (error) {

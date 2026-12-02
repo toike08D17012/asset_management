@@ -9,6 +9,9 @@ import {
   tryFillMissingStockDividendYield,
   extractYahooSymbolsFromSearchHtml,
   rankYahooSymbolsByQueryFromSearchHtml,
+  parseYahooChartPrice,
+  fetchYahooChartPrice,
+  shouldCacheMarketData,
 } from "@/infrastructure/scraping/yahoo-finance-scraper";
 
 afterEach(() => {
@@ -574,5 +577,57 @@ describe("yahoo-finance-scraper", () => {
 
     expect(result).toEqual(baseData);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+// REQ-002: 市場価格反映（v8 chart API / 失敗キャッシュ抑止）
+describe("v8 chart API による価格取得", () => {
+  it("chart レスポンスの meta.regularMarketPrice を価格として抽出する", () => {
+    expect(
+      parseYahooChartPrice({ chart: { result: [{ meta: { regularMarketPrice: 110.76 } }] } }),
+    ).toBe(110.76);
+  });
+
+  it("価格が欠損・0以下・不正な場合は null を返す", () => {
+    expect(parseYahooChartPrice(null)).toBeNull();
+    expect(parseYahooChartPrice({ chart: { result: [] } })).toBeNull();
+    expect(parseYahooChartPrice({ chart: { result: [{ meta: { regularMarketPrice: 0 } }] } })).toBeNull();
+    expect(parseYahooChartPrice({ chart: { result: null, error: { code: "Not Found" } } })).toBeNull();
+  });
+
+  it("v8 chart エンドポイントを呼び出して価格を返す", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 3012.5 } }] } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const price = await fetchYahooChartPrice("7203.T");
+
+    expect(price).toBe(3012.5);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/v8/finance/chart/7203.T");
+  });
+
+  it("HTTPエラー・通信例外時は null を返す", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("", { status: 404 }))
+      .mockRejectedValueOnce(new Error("network"));
+
+    expect(await fetchYahooChartPrice("XXXX")).toBeNull();
+    expect(await fetchYahooChartPrice("XXXX")).toBeNull();
+  });
+});
+
+describe("市場データのメモリキャッシュ可否", () => {
+  const base = { sector: null, dividendYield: null, yahooSymbol: "ANT", googleSymbol: "ANT" };
+
+  it("価格が取得できた結果はキャッシュする", () => {
+    expect(shouldCacheMarketData({ ...base, currentPrice: 110.76 })).toBe(true);
+  });
+
+  it("取得失敗(null)や価格欠損の結果はキャッシュしない", () => {
+    expect(shouldCacheMarketData(null)).toBe(false);
+    expect(shouldCacheMarketData({ ...base, currentPrice: null })).toBe(false);
   });
 });
