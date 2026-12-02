@@ -1,0 +1,24 @@
+# 本番用: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.prod
+    image: asset-management:prod
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ./data/asset_management.db
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET を docker/.env.prod に設定してください}
+      # HTTPS(リバースプロキシ等)経由でアクセスする場合は true にする
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AUTO_SNAPSHOT_ENABLED: "true"
+      AUTO_SNAPSHOT_HOUR: "16"
+      AUTO_SNAPSHOT_MINUTE: "10"
+      AUTO_SNAPSHOT_TIMEZONE: Asia/Tokyo
+      AUTO_SNAPSHOT_POLL_MS: "60000"
+      AUTO_SNAPSHOT_EXCLUDE_JP_HOLIDAYS: "true"
+    volumes:
+      - ../data:/app/data

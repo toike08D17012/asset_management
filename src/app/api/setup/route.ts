@@ -15,7 +15,11 @@ import { parseJsonObject, readEnumField, readStringField } from "@/lib/request-v
 
 const SESSION_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  // HTTPで運用する場合は COOKIE_SECURE=false で secure 属性を外す
+  secure:
+    process.env.COOKIE_SECURE !== undefined
+      ? process.env.COOKIE_SECURE === "true"
+      : process.env.NODE_ENV === "production",
   sameSite: "lax" as const,
   maxAge: 60 * 60 * 24, // 24 hours
   path: "/",

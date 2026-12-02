@@ -44,3 +44,6 @@ drizzle/
 
 # Coverage
 coverage/
+
+# 本番用シークレット
+docker/.env.prod
