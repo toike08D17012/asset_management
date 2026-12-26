@@ -8,7 +8,7 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children, sidebar }: DashboardLayoutProps) {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
-      <aside className="w-full md:w-64 border-r border-border bg-muted/20 p-4 hidden md:block shrink-0">
+      <aside className="w-full md:w-64 border-r border-border bg-muted/20 p-4 hidden md:block shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto">
         <div className="font-bold text-xl mb-8 px-4 py-2">Asset Manager</div>
         {sidebar}
       </aside>
